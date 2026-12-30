@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Flow — Reminder &amp; Alarm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: radial-gradient(circle at 15% 10%, #fdf2f8 0%, #eef2ff 45%, #ecfeff 100%);
+      --shell-bg: #f8fafc;
+      --shell-border: #cbd5e1;
+      --card-bg: #ffffff;
+      --card-border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --inp-bg: #f8fafc;
+      --inp-border: #cbd5e1;
+      --bar-bg: linear-gradient(90deg, #1e1b4b 0%, #4338ca 50%, #be185d 100%);
+      --hero-bg: linear-gradient(135deg, #312e81 0%, #6d28d9 48%, #db2777 100%);
+      --accent: #6d28d9;
+      --accent-soft: #f5f3ff;
+      --accent-border: #ddd6fe;
+      --tab-bg: rgba(255, 255, 255, 0.94);
+    }
+
+    * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg-body);
+      color: var(--text-main);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      padding: 12px 0;
+      transition: background .3s ease, color .3s ease;
+    }
+    .app-shell {
+      max-width: 440px; width: calc(100% - 12px); margin: 0 auto; min-height: calc(100vh - 24px);
+      background: var(--shell-bg);
+      padding-bottom: 96px; position: relative;
+      border: 2px solid var(--shell-border); border-radius: 28px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16), 0 0 0 4px rgba(255, 255, 255, 0.45);
+      overflow: hidden;
+      transition: background .3s ease, border-color .3s ease;
+    }
+    .app-border-bar {
+      background: var(--bar-bg);
+      color: #f8fafc; font-size: 10px; font-weight: 800; letter-spacing: .12em;
+      text-transform: uppercase; padding: 9px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, .15);
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 999px; background: #34d399;
+      display: inline-block; box-shadow: 0 0 0 3px rgba(52, 211, 153, .38);
+      animation: pulseDot 2s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.2); opacity: .75; }
+    }
+    @media (max-width: 480px) {
+      body { padding: 6px 0; }
+      .app-shell { width: calc(100% - 12px); min-height: calc(100vh - 12px); border-radius: 22px; }
+    }
+    .hero {
+      background: var(--hero-bg);
+      color: #fff; border-radius: 24px; padding: 20px 18px;
+      box-shadow: 0 16px 34px rgba(79, 70, 229, 0.30);
+      position: relative; overflow: hidden;
+    }
+    .hero::after {
+      content: ''; position: absolute; width: 150px; height: 150px; border-radius: 999px;
+      background: radial-gradient(circle, rgba(255,255,255,.24), transparent 70%);
+      top: -50px; right: -40px; pointer-events: none;
+    }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.16); color: #fff; display: inline-flex; align-items: center;
+      justify-content: center; cursor: pointer; font-size: 14px; transition: transform .15s, background .15s;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,.3); transform: translateY(-1px); }
+    .icon-btn:active { transform: scale(0.93); }
+    .icon-btn.on { background: #fff; color: var(--accent); }
+    .card {
+      background: var(--card-bg); border-radius: 20px; padding: 16px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--card-border);
+      transition: background .3s ease, border-color .3s ease;
+    }
+    .inp {
+      width: 100%; border: 1.5px solid var(--inp-border); background: var(--inp-bg);
+      border-radius: 13px; padding: 10px 12px; font-size: 13px; font-weight: 500;
+      outline: none; color: var(--text-main); transition: border-color .15s, box-shadow .15s;
+    }
+    .inp:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.14); }
+    .btn-pri {
+      background: var(--hero-bg); color: #fff; border: none; border-radius: 13px;
+      padding: 10px 14px; font-weight: 700; font-size: 13px; cursor: pointer;
+      box-shadow: 0 6px 14px rgba(79, 70, 229, 0.25); transition: transform .12s, opacity .15s;
+    }
+    .btn-pri:active { transform: scale(0.97); }
+    .btn-soft {
+      background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border);
+      border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+      transition: transform .12s;
+    }
+    .btn-soft:active { transform: scale(0.96); }
+    .task-row {
+      background: var(--inp-bg); border: 1px solid var(--card-border); border-left: 5px solid #6d28d9;
+      border-radius: 15px; padding: 11px 12px; display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; transition: transform .15s, box-shadow .15s;
+    }
+    .task-row:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06); }
+    .task-row.freq-daily { border-left-color: #ec4899; }
+    .task-row.freq-weekly { border-left-color: #0ea5e9; }
+    .task-row.freq-monthly { border-left-color: #8b5cf6; }
+    .task-row.freq-yearly { border-left-color: #f59e0b; }
+    .badge-pending { background: #ffe4e6; color: #be123c; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .badge-done { background: #d1fae5; color: #047857; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .badge-alarm { background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+    .badge-prio-high { background: #fee2e2; color: #b91c1c; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+    .badge-prio-medium { background: #fef3c7; color: #b45309; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+    .badge-prio-low { background: #e0f2fe; color: #0369a1; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+    .ico-act {
+      width: 28px; height: 28px; border-radius: 9px; border: 1px solid var(--card-border);
+      background: var(--card-bg); display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform .12s, background .15s;
+    }
+    .ico-act:hover { transform: scale(1.08); }
+    .tabbar {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 16px); max-width: 436px;
+      background: var(--tab-bg); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--card-border);
+      border-radius: 0 0 26px 26px;
+      display: flex; justify-content: space-around; align-items: center; padding: 8px 10px 12px; z-index: 30;
+    }
+    @media (max-width: 480px) {
+      .tabbar { bottom: 8px; border-radius: 0 0 20px 20px; }
+    }
+    .tab-btn { border: none; background: transparent; color: var(--text-muted); font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; padding: 4px 10px; }
+    .tab-btn.active { color: var(--accent); }
+    .mic-fab {
+      width: 56px; height: 56px; border-radius: 999px; border: 3px solid #fff; margin-top: -26px;
+      background: var(--hero-bg); color: #fff; font-size: 23px;
+      box-shadow: 0 12px 26px rgba(109, 40, 217, 0.42); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: transform .15s;
+    }
+    .mic-fab:active { transform: scale(0.92); }
+    .modalbg {
+      position: fixed; inset: 0; background: rgba(15, 10, 30, 0.62); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modalbg.on { display: flex; }
+    .modal {
+      width: 100%; max-width: 390px; background: var(--card-bg); color: var(--text-main);
+      border: 1px solid var(--card-border); border-radius: 24px; padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .3); max-height: 90vh; overflow-y: auto;
+      animation: popIn .2s ease-out;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: #1e1b2e; color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; z-index: 80; opacity: 0; pointer-events: none;
+      transition: opacity .2s; display: inline-flex; align-items: center; gap: 10px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, .3);
+    }
+    .toast.on { opacity: 1; pointer-events: auto; }
+    .toast-undo {
+      background: #6d28d9; color: #fff; border: none; border-radius: 999px; padding: 3px 10px;
+      font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .filter-pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer;
+      border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-muted);
+      transition: all .15s;
+    }
+    .filter-pill.active { background: var(--hero-bg); color: #fff; border-color: transparent; box-shadow: 0 4px 10px rgba(109, 40, 217, 0.25); }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.08) rotate(-8deg); }
+      75% { transform: scale(1.08) rotate(8deg); }
+    }
+    .ringing { animation: pulseRing 0.65s ease-in-out infinite; }
+    .confetti-piece {
+      position: fixed; width: 9px; height: 9px; top: -10px; z-index: 90; pointer-events: none;
+      border-radius: 2px; animation: confettiFall 2.2s linear forwards;
+    }
+    @keyframes confettiFall {
+      to { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="phone" class="app-shell"></div>
+  <div id="modalbg" class="modalbg"><div id="modal" class="modal"></div></div>
+  <div id="toast" class="toast"></div>
+  <input id="jsonInput" type="file" accept=".json,application/json" class="hidden" />
+  <input id="csvInput" type="file" accept=".csv,text/csv" class="hidden" />
+
+  <script>
+    const KEY = 'task_flow_v3';
+    const FREQS = ['daily', 'weekly', 'monthly', 'yearly'];
+
+    // 10 Vibrant Themes
+    const THEMES = {
+      vibrant: {
+        name: 'Vibrant Light',
+        body: 'radial-gradient(circle at 15% 10%, #fdf2f8 0%, #eef2ff 45%, #ecfeff 100%)',
+        shell: '#f8fafc', border: '#cbd5e1', card: '#ffffff', cardBorder: '#e2e8f0',
+        text: '#0f172a', muted: '#64748b', inpBg: '#f8fafc', inpBorder: '#cbd5e1',
+        bar: 'linear-gradient(90deg, #1e1b4b 0%, #4338ca 50%, #be185d 100%)',
+        hero: 'linear-gradient(135deg, #312e81 0%, #6d28d9 48%, #db2777 100%)',
+        accent: '#6d28d9', soft: '#f5f3ff', softBorder: '#ddd6fe', tab: 'rgba(255,255,255,0.94)'
+      },
+      midnight: {
+        name: 'Midnight Neon',
+        body: 'radial-gradient(circle at 20% 10%, #1e1b4b 0%, #0f172a 60%, #020617 100%)',
+        shell: '#0f172a', border: '#334155', card: '#1e293b', cardBorder: '#334155',
+        text: '#f8fafc', muted: '#94a3b8', inpBg: '#0f172a', inpBorder: '#334155',
+        bar: 'linear-gradient(90deg, #020617 0%, #312e81 50%, #701a75 100%)',
+        hero: 'linear-gradient(135deg, #4f46e5 0%, #9333ea 52%, #ec4899 100%)',
+        accent: '#a78bfa', soft: '#1e1b4b', softBorder: '#4338ca', tab: 'rgba(15,23,42,0.94)'
+      },
+      ocean: {
+        name: 'Ocean Blue',
+        body: 'radial-gradient(circle at 15% 15%, #e0f2fe 0%, #ccfbf1 55%, #eff6ff 100%)',
+        shell: '#f0f9ff', border: '#bae6fd', card: '#ffffff', cardBorder: '#bae6fd',
+        text: '#0c4a6e', muted: '#0369a1', inpBg: '#f0f9ff', inpBorder: '#7dd3fc',
+        bar: 'linear-gradient(90deg, #0c4a6e 0%, #0284c7 55%, #0d9488 100%)',
+        hero: 'linear-gradient(135deg, #0369a1 0%, #0284c7 50%, #14b8a6 100%)',
+        accent: '#0284c7', soft: '#e0f2fe', softBorder: '#bae6fd', tab: 'rgba(240,249,255,0.94)'
+      },
+      sunset: {
+        name: 'Sunset Glow',
+        body: 'radial-gradient(circle at 10% 10%, #ffedd5 0%, #fce7f3 55%, #fef3c7 100%)',
+        shell: '#fff7ed', border: '#fed7aa', card: '#ffffff', cardBorder: '#fed7aa',
+        text: '#431407', muted: '#9a3412', inpBg: '#fffaf5', inpBorder: '#fdba74',
+        bar: 'linear-gradient(90deg, #7c2d12 0%, #ea580c 50%, #be123c 100%)',
+        hero: 'linear-gradient(135deg, #ea580c 0%, #e11d48 55%, #db2777 100%)',
+        accent: '#ea580c', soft: '#ffedd5', softBorder: '#fdba74', tab: 'rgba(255,247,237,0.94)'
+      },
+      forest: {
+        name: 'Forest Emerald',
+        body: 'radial-gradient(circle at 20% 10%, #dcfce7 0%, #ecfdf5 55%, #f0fdfa 100%)',
+        shell: '#f0fdf4', border: '#bbf7d0', card: '#ffffff', cardBorder: '#bbf7d0',
+        text: '#064e3b', muted: '#047857', inpBg: '#f0fdf4', inpBorder: '#86efac',
+        bar: 'linear-gradient(90deg, #064e3b 0%, #059669 55%, #0d9488 100%)',
+        hero: 'linear-gradient(135deg, #047857 0%, #10b981 55%, #0d9488 100%)',
+        accent: '#059669', soft: '#d1fae5', softBorder: '#6ee7b7', tab: 'rgba(240,253,244,0.94)'
+      },
+      royal: {
+        name: 'Royal Gold',
+        body: 'radial-gradient(circle at 15% 10%, #fef9c3 0%, #f5f3ff 55%, #fffbeb 100%)',
+        shell: '#fefce8', border: '#fde68a', card: '#ffffff', cardBorder: '#fde68a',
+        text: '#3b0764', muted: '#7e22ce', inpBg: '#fffbeb', inpBorder: '#fcd34d',
+        bar: 'linear-gradient(90deg, #3b0764 0%, #6b21a8 55%, #b45309 100%)',
+        hero: 'linear-gradient(135deg, #581c87 0%, #7e22ce 50%, #d97706 100%)',
+        accent: '#7e22ce', soft: '#fef3c7', softBorder: '#fcd34d', tab: 'rgba(254,252,232,0.94)'
+      },
+      berry: {
+        name: 'Berry Crush',
+        body: 'radial-gradient(circle at 15% 10%, #fce7f3 0%, #f3e8ff 55%, #ffe4e6 100%)',
+        shell: '#fdf2f8', border: '#fbcfe8', card: '#ffffff', cardBorder: '#fbcfe8',
+        text: '#500724', muted: '#9d174d', inpBg: '#fdf2f8', inpBorder: '#f9a8d4',
+        bar: 'linear-gradient(90deg, #831843 0%, #db2777 50%, #9333ea 100%)',
+        hero: 'linear-gradient(135deg, #be185d 0%, #db2777 50%, #a855f7 100%)',
+        accent: '#db2777', soft: '#fce7f3', softBorder: '#f9a8d4', tab: 'rgba(253,242,248,0.94)'
+      },
+      cyberpunk: {
+        name: 'Cyberpunk Dark',
+        body: 'radial-gradient(circle at 15% 10%, #3b0764 0%, #09090b 60%, #083344 100%)',
+        shell: '#09090b', border: '#27272a', card: '#18181b', cardBorder: '#3f3f46',
+        text: '#fafafa', muted: '#a1a1aa', inpBg: '#09090b', inpBorder: '#3f3f46',
+        bar: 'linear-gradient(90deg, #09090b 0%, #06b6d4 50%, #d946ef 100%)',
+        hero: 'linear-gradient(135deg, #0891b2 0%, #9333ea 50%, #ec4899 100%)',
+        accent: '#22d3ee', soft: '#164e63', softBorder: '#06b6d4', tab: 'rgba(9,9,11,0.94)'
+      },
+      nordic: {
+        name: 'Nordic Sky',
+        body: 'radial-gradient(circle at 15% 15%, #e2e8f0 0%, #f1f5f9 55%, #dbeafe 100%)',
+        shell: '#f8fafc', border: '#cbd5e1', card: '#ffffff', cardBorder: '#e2e8f0',
+        text: '#1e293b', muted: '#475569', inpBg: '#f8fafc', inpBorder: '#cbd5e1',
+        bar: 'linear-gradient(90deg, #1e293b 0%, #3b82f6 60%, #64748b 100%)',
+        hero: 'linear-gradient(135deg, #334155 0%, #2563eb 55%, #0ea5e9 100%)',
+        accent: '#2563eb', soft: '#eff6ff', softBorder: '#bfdbfe', tab: 'rgba(248,250,252,0.94)'
+      },
+      coral: {
+        name: 'Coral Peach',
+        body: 'radial-gradient(circle at 15% 15%, #ffe4e6 0%, #ffedd5 55%, #fff1f2 100%)',
+        shell: '#fff1f2', border: '#fecdd3', card: '#ffffff', cardBorder: '#fecdd3',
+        text: '#4c0519', muted: '#be123c', inpBg: '#fff1f2', inpBorder: '#fda4af',
+        bar: 'linear-gradient(90deg, #881337 0%, #f43f5e 55%, #fb923c 100%)',
+        hero: 'linear-gradient(135deg, #e11d48 0%, #f43f5e 50%, #fb923c 100%)',
+        accent: '#e11d48', soft: '#ffe4e6', softBorder: '#fda4af', tab: 'rgba(255,241,242,0.94)'
+      }
+    };
+
+    // Crisp Inline SVG Logos
+    const SVG_WA = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`;
+    const SVG_SMS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+    const SVG_EDIT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
+    const SVG_DEL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+
+    const defaultState = () => ({
+      theme: 'vibrant',
+      timeFormat: 'auto', // 'auto' (geo/locale), '12', or '24'
+      speakOn: true,
+      pin: '',
+      unlocked: true,
+      snoozeMins: 5,
+      freqFilter: 'all',
+      statusFilter: 'all',
+      search: '',
+      defaultPhone: '',
+      defaultRingName: '',
+      addOpen: false,
+      streak: 1,
+      lastFullDate: '',
+      tasks: [
+        {
+          id: 't_demo1', title: 'Morning Walk & Water', note: '30 mins cardio',
+          freq: 'daily', priority: 'high', time: '06:30', alarm: true,
+          ringMode: 'default', ringName: '', doneKey: '', lastTriggeredKey: ''
+        },
+        {
+          id: 't_demo2', title: 'Weekly Review & Planning', note: 'Plan next week priorities',
+          freq: 'weekly', priority: 'medium', time: '19:00', alarm: true,
+          ringMode: 'default', ringName: '', doneKey: '', lastTriggeredKey: ''
+        }
+      ],
+      snoozeMap: {}
+    });
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return defaultState();
+        const s = JSON.parse(raw);
+        return Object.assign(defaultState(), s, { unlocked: !s.pin, addOpen: false });
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let audioCtx = null;
+    let alarmInterval = null;
+    let customAudioEl = null;
+    let customAudioUrl = null;
+    let activeAlarmTaskId = null;
+
+    const save = () => {
+      try { localStorage.setItem(KEY, JSON.stringify({ ...state, unlocked: false })); } catch (e) {}
+    };
+
+    // Core Utility Helpers
+    const $ = id => document.getElementById(id);
+    const uid = p => p + Math.random().toString(36).slice(2, 9);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    // Auto-detect 12h vs 24h from browser locale/geolocation settings
+    function use24Hour() {
+      if (state.timeFormat === '24') return true;
+      if (state.timeFormat === '12') return false;
+      try {
+        const opts = new Intl.DateTimeFormat(navigator.language || 'en-IN', { hour: 'numeric' }).resolvedOptions();
+        return opts.hour12 === false;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function nowClock() {
+      const h24 = use24Hour();
+      return new Date().toLocaleString(navigator.language || 'en-IN', {
+        weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: !h24
+      });
+    }
+
+    function applyTheme() {
+      const t = THEMES[state.theme] || THEMES.vibrant;
+      const r = document.documentElement.style;
+      r.setProperty('--bg-body', t.body);
+      r.setProperty('--shell-bg', t.shell);
+      r.setProperty('--shell-border', t.border);
+      r.setProperty('--card-bg', t.card);
+      r.setProperty('--card-border', t.cardBorder);
+      r.setProperty('--text-main', t.text);
+      r.setProperty('--text-muted', t.muted);
+      r.setProperty('--inp-bg', t.inpBg);
+      r.setProperty('--inp-border', t.inpBorder);
+      r.setProperty('--bar-bg', t.bar);
+      r.setProperty('--hero-bg', t.hero);
+      r.setProperty('--accent', t.accent);
+      r.setProperty('--accent-soft', t.soft);
+      r.setProperty('--accent-border', t.softBorder);
+      r.setProperty('--tab-bg', t.tab);
+    }
+
+    // IndexedDB for Local Ringtone Audio Files
+    function openRingDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('taskflow_rings_db', 1);
+        req.onupgradeneeded = e => e.target.result.createObjectStore('rings');
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e);
+      });
+    }
+    async function saveRingBlob(key, file) {
+      const db = await openRingDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('rings', 'readwrite');
+        tx.objectStore('rings').put({ blob: file, name: file.name, type: file.type }, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = e => reject(e);
+      });
+    }
+    async function getRingBlob(key) {
+      try {
+        const db = await openRingDB();
+        return new Promise(resolve => {
+          const tx = db.transaction('rings', 'readonly');
+          const req = tx.objectStore('rings').get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) { return null; }
+    }
+    async function deleteRingBlob(key) {
+      try {
+        const db = await openRingDB();
+        const tx = db.transaction('rings', 'readwrite');
+        tx.objectStore('rings').delete(key);
+      } catch (e) {}
+    }
+
+    function periodKey(freq, dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      if (freq === 'daily') return `${y}-${m}-${d}`;
+      if (freq === 'weekly') {
+        const tmp = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+        const dayNum = tmp.getUTCDay() || 7;
+        tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+        const wk = String(Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7)).padStart(2, '0');
+        return `${tmp.getUTCFullYear()}-W${wk}`;
+      }
+      if (freq === 'yearly') return `${y}`;
+      return `${y}-${m}`;
+    }
+
+    function format12h(hhmm) {
+      if (!hhmm) return '--:--';
+      const [hStr, mStr] = hhmm.split(':');
+      const h = parseInt(hStr, 10) || 0;
+      const m = parseInt(mStr, 10) || 0;
+      if (use24Hour()) {
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+      return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+    }
+
+    function countdownText(hhmm) {
+      if (!hhmm) return '';
+      const [h, m] = hhmm.split(':').map(n => parseInt(n, 10) || 0);
+      const now = new Date();
+      const target = new Date();
+      target.setHours(h, m, 0, 0);
+      if (target <= now) target.setDate(target.getDate() + 1);
+      const diffMins = Math.round((target - now) / 60000);
+      const hrs = Math.floor(diffMins / 60);
+      const mins = diffMins % 60;
+      return hrs > 0 ? `in ${hrs}h ${mins}m` : `in ${mins}m`;
+    }
+
+    const isTaskDone = t => t.doneKey && t.doneKey === periodKey(t.freq || 'daily');
+
+    let toastTimer, lastUndoAction = null;
+    function toast(msg, undoFn = null) {
+      const el = $('toast');
+      lastUndoAction = undoFn;
+      if (undoFn) {
+        el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo" id="toastUndoBtn">UNDO</button>`;
+        const btn = $('toastUndoBtn');
+        if (btn) btn.onclick = () => {
+          if (lastUndoAction) { const fn = lastUndoAction; lastUndoAction = null; fn(); el.classList.remove('on'); }
+        };
+      } else {
+        el.textContent = msg;
+      }
+      el.classList.add('on');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('on'); lastUndoAction = null; }, undoFn ? 5000 : 2400);
+    }
+
+    function fireConfetti() {
+      const colors = ['#ec4899', '#8b5cf6', '#0ea5e9', '#10b981', '#f59e0b'];
+      for (let i = 0; i < 36; i++) {
+        const div = document.createElement('div');
+        div.className = 'confetti-piece';
+        div.style.left = Math.random() * 100 + 'vw';
+        div.style.background = colors[i % colors.length];
+        div.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 3200);
+      }
+    }
+
+    function openModal(html) {
+      $('modal').innerHTML = html;
+      $('modalbg').classList.add('on');
+    }
+    function closeModal() {
+      stopAlarmSound();
+      activeAlarmTaskId = null;
+      $('modalbg').classList.remove('on');
+    }
+    $('modalbg').addEventListener('click', e => {
+      if (e.target === $('modalbg') && !activeAlarmTaskId) closeModal();
+    });
+
+    function playBeepBurst() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        [0, 0.22].forEach(offset => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(offset === 0 ? 880 : 1046.5, now + offset);
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.28, now + offset + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.2);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.21);
+        });
+      } catch (e) {}
+    }
+
+    function stopAlarmSound() {
+      if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+      if (customAudioEl) { customAudioEl.pause(); customAudioEl.currentTime = 0; customAudioEl = null; }
+      if (customAudioUrl) { URL.revokeObjectURL(customAudioUrl); customAudioUrl = null; }
+    }
+
+    async function startAlarmSound(task = null) {
+      stopAlarmSound();
+      let record = null;
+      if (task && task.ringMode === 'custom') {
+        record = await getRingBlob('task_' + task.id);
+      } else if (!task || task.ringMode !== 'chime') {
+        record = await getRingBlob('default');
+      }
+      if (record && record.blob) {
+        try {
+          customAudioUrl = URL.createObjectURL(record.blob);
+          customAudioEl = new Audio(customAudioUrl);
+          customAudioEl.loop = true;
+          await customAudioEl.play();
+          return;
+        } catch (e) {}
+      }
+      playBeepBurst();
+      alarmInterval = setInterval(playBeepBurst, 1100);
+    }
+
+    function speak(text) {
+      if (!state.speakOn || !('speechSynthesis' in window)) return;
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-IN';
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function buildTaskMsg(t) {
+      return `*Task Reminder (${(t.freq || 'daily').toUpperCase()})*\n• Task: ${t.title}\n• Priority: ${(t.priority || 'medium').toUpperCase()}\n• Time: ${format12h(t.time)}\n${t.note ? `• Note: ${t.note}\n` : ''}• Status: ${isTaskDone(t) ? 'Done' : 'Pending'}`;
+    }
+
+    function sendNotification(t, channel) {
+      const msg = buildTaskMsg(t);
+      const raw = (state.defaultPhone || '').replace(/\D/g, '');
+      const phone = raw.length === 10 ? `91${raw}` : raw;
+      if (channel === 'wa') {
+        if (!navigator.onLine) {
+          toast('You are offline — WhatsApp will send when back online');
+        } else {
+          toast('Opening WhatsApp...');
+        }
+        window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+      } else {
+        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+        const sep = isIOS ? '&' : '?';
+        const url = phone ? `sms:${phone}${sep}body=${encodeURIComponent(msg)}` : `sms:${sep}body=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+        toast('Opening SMS app (works offline via cellular)...');
+      }
+    }
+
+    function triggerAlarm(task) {
+      activeAlarmTaskId = task.id;
+      startAlarmSound(task);
+      speak(`Reminder: ${task.title}`);
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`⏰ ${task.title}`, { body: `${task.freq.toUpperCase()} · ${format12h(task.time)}` });
+      }
+
+      openModal(`
+        <div class="text-center">
+          <div class="text-5xl mb-2 ringing">⏰</div>
+          <span class="badge-alarm uppercase">${esc(task.freq)} · ${format12h(task.time)}</span>
+          <h3 class="text-lg font-extrabold mt-2">${esc(task.title)}</h3>
+          ${task.note ? `<p class="text-xs opacity-70 mt-1 mb-3">${esc(task.note)}</p>` : '<div class="mb-3"></div>'}
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <button class="btn-pri" id="alDoneBtn">✓ Mark Done</button>
+            <button class="btn-soft py-2.5" id="alSnoozeBtn">😴 Snooze ${state.snoozeMins}m</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <button class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5" id="alWaBtn">${SVG_WA}<span>WhatsApp</span></button>
+            <button class="w-full py-2 rounded-xl bg-sky-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5" id="alSmsBtn">${SVG_SMS}<span>Message / SMS</span></button>
+          </div>
+          <button class="w-full py-1.5 text-xs font-semibold opacity-70" id="alStopBtn">Stop Alarm</button>
+        </div>
+      `);
+
+      $('alDoneBtn').onclick = () => {
+        task.doneKey = periodKey(task.freq);
+        delete state.snoozeMap[task.id];
+        checkStreakAndCelebrate();
+        save(); closeModal(); render();
+        toast(`"${task.title}" completed!`);
+      };
+      $('alSnoozeBtn').onclick = () => {
+        state.snoozeMap[task.id] = Date.now() + state.snoozeMins * 60 * 1000;
+        save(); closeModal();
+        toast(`Snoozed for ${state.snoozeMins} minutes`);
+      };
+      $('alWaBtn').onclick = () => sendNotification(task, 'wa');
+      $('alSmsBtn').onclick = () => sendNotification(task, 'sms');
+      $('alStopBtn').onclick = () => closeModal();
+    }
+
+    function checkStreakAndCelebrate() {
+      const doneCount = state.tasks.filter(t => isTaskDone(t)).length;
+      if (state.tasks.length > 0 && doneCount === state.tasks.length) {
+        const today = periodKey('daily');
+        if (state.lastFullDate !== today) {
+          state.streak = (state.streak || 0) + 1;
+          state.lastFullDate = today;
+        }
+        fireConfetti();
+      }
+    }
+
+    function checkAlarms() {
+      if (activeAlarmTaskId || (state.pin && !state.unlocked)) return;
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const todayStamp = `${periodKey('daily', now)} ${hhmm}`;
+
+      for (const t of state.tasks) {
+        if (!t.alarm || isTaskDone(t)) continue;
+        if (state.snoozeMap[t.id] && Date.now() >= state.snoozeMap[t.id]) {
+          delete state.snoozeMap[t.id];
+          save(); triggerAlarm(t); return;
+        }
+        if (t.time === hhmm && t.lastTriggeredKey !== todayStamp) {
+          t.lastTriggeredKey = todayStamp;
+          save(); triggerAlarm(t); return;
+        }
+      }
+    }
+
+    function openAnalyticsModal() {
+      const bars = FREQS.map(f => {
+        const list = state.tasks.filter(t => t.freq === f);
+        const done = list.filter(t => isTaskDone(t)).length;
+        const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+        const color = f === 'daily' ? '#ec4899' : f === 'weekly' ? '#0ea5e9' : f === 'monthly' ? '#8b5cf6' : '#f59e0b';
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="uppercase">${f}</span>
+              <span>${done}/${list.length} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width:${pct}%;background:${color}"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      openModal(`
+        <h3 class="text-base font-extrabold mb-1">📊 Analytics &amp; Streak</h3>
+        <div class="rounded-2xl p-4 text-center my-3" style="background:var(--accent-soft);border:1px solid var(--accent-border)">
+          <div class="text-3xl font-extrabold" style="color:var(--accent)">🔥 ${state.streak || 0} Day Streak</div>
+          <div class="text-xs opacity-75 mt-1">Complete all tasks daily to grow your streak!</div>
+        </div>
+        <div class="space-y-3 mb-4">${bars}</div>
+        <button class="btn-pri w-full" onclick="closeModal()">Close</button>
+      `);
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ ...state, unlocked: false }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'taskflow-backup.json';
+      a.click();
+      toast('JSON backup exported');
+    }
+
+    function exportCSV() {
+      const rows = [['Title', 'Note', 'Frequency', 'Priority', 'Time', 'Alarm', 'Status']];
+      state.tasks.forEach(t => {
+        rows.push([
+          `"${(t.title || '').replace(/"/g, '""')}"`,
+          `"${(t.note || '').replace(/"/g, '""')}"`,
+          t.freq, t.priority || 'medium', t.time,
+          t.alarm ? 'ON' : 'OFF', isTaskDone(t) ? 'Done' : 'Pending'
+        ]);
+      });
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'taskflow-tasks.csv';
+      a.click();
+      toast('CSV exported');
+    }
+
+    $('jsonInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (!Array.isArray(parsed.tasks)) return toast('Invalid JSON backup');
+          state = Object.assign(defaultState(), parsed, { unlocked: true });
+          applyTheme(); save(); render(); toast('Backup restored!');
+        } catch (err) { toast('Could not read JSON file'); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    $('csvInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = String(reader.result || '').split(/\r?\n/).filter(Boolean);
+        let added = 0;
+        lines.slice(1).forEach(line => {
+          const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (!cols[0]) return;
+          state.tasks.unshift({
+            id: uid('t'), title: cols[0], note: cols[1] || '',
+            freq: FREQS.includes(cols[2]) ? cols[2] : 'daily',
+            priority: cols[3] || 'medium', time: cols[4] || '09:00',
+            alarm: (cols[5] || '').toUpperCase() !== 'OFF',
+            ringMode: 'default', ringName: '', doneKey: '', lastTriggeredKey: ''
+          });
+          added++;
+        });
+        save(); render(); toast(`Imported ${added} tasks from CSV`);
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    function promptSettings() {
+      openModal(`
+        <h3 class="text-base font-extrabold mb-3">⚙️ Settings</h3>
+        <div class="grid grid-cols-2 gap-2 mb-2.5">
+          <div>
+            <label class="text-[11px] font-bold opacity-70">Theme (10 Available)</label>
+            <select id="setTheme" class="inp">
+              ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${state.theme===k?'selected':''}>${v.name}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold opacity-70">Time Format</label>
+            <select id="setTimeFmt" class="inp">
+              <option value="auto" ${(state.timeFormat||'auto')==='auto'?'selected':''}>Auto (Location)</option>
+              <option value="12" ${state.timeFormat==='12'?'selected':''}>12-Hour (AM/PM)</option>
+              <option value="24" ${state.timeFormat==='24'?'selected':''}>24-Hour (00:00)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mb-2.5">
+          <div>
+            <label class="text-[11px] font-bold opacity-70">Snooze (mins)</label>
+            <select id="setSnooze" class="inp">
+              ${[5, 10, 15].map(m => `<option value="${m}" ${state.snoozeMins===m?'selected':''}>${m} minutes</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold opacity-70">4-Digit PIN</label>
+            <input id="setPin" class="inp" type="password" maxlength="6" placeholder="${state.pin ? 'Locked' : 'None'}" value="${esc(state.pin || '')}" />
+          </div>
+        </div>
+
+        <label class="text-[11px] font-bold opacity-70">Default WhatsApp / SMS Number</label>
+        <input id="setPhone" class="inp mb-2.5" type="tel" placeholder="e.g. 9876543210" value="${esc(state.defaultPhone || '')}" />
+
+        <div class="rounded-xl p-2.5 mb-2.5" style="background:var(--accent-soft);border:1px solid var(--accent-border)">
+          <div class="text-[11px] font-bold mb-1" style="color:var(--accent)">Default Local Ringtone</div>
+          <div class="text-[10px] opacity-75 mb-1.5 truncate">Current: ${esc(state.defaultRingName || 'Built-in Chime')}</div>
+          <input id="defRingFile" type="file" accept="audio/*" class="text-[11px] w-full mb-2" />
+          <div class="grid grid-cols-2 gap-1.5">
+            <button class="btn-soft py-1 text-[11px]" id="testAlarmBtn">🔊 Preview</button>
+            <button class="btn-soft py-1 text-[11px]" id="resetRingBtn">Reset Chime</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 mb-3">
+          <button class="btn-soft py-1.5 text-[11px]" id="setExpJson">JSON Out</button>
+          <button class="btn-soft py-1.5 text-[11px]" id="setImpJson">JSON In</button>
+          <button class="btn-soft py-1.5 text-[11px]" id="setExpCsv">CSV Out</button>
+          <button class="btn-soft py-1.5 text-[11px]" id="setImpCsv">CSV In</button>
+        </div>
+
+        <div class="flex gap-2">
+          <button class="btn-soft flex-1 py-2.5" onclick="closeModal()">Cancel</button>
+          <button class="btn-pri flex-1" id="setSaveBtn">Save</button>
+        </div>
+      `);
+
+      $('setTheme').onchange = e => { state.theme = e.target.value; applyTheme(); };
+      $('setTimeFmt').onchange = e => {
+        state.timeFormat = e.target.value;
+        save();
+        const el = $('liveClock');
+        if (el) el.textContent = nowClock();
+      };
+      $('defRingFile').onchange = async e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        await saveRingBlob('default', f);
+        state.defaultRingName = f.name;
+        save(); toast(`Saved ringtone: ${f.name}`);
+      };
+      $('testAlarmBtn').onclick = () => {
+        if (customAudioEl || alarmInterval) { stopAlarmSound(); toast('Stopped'); }
+        else { startAlarmSound(null); toast('Playing ringtone...'); }
+      };
+      $('resetRingBtn').onclick = async () => {
+        await deleteRingBlob('default');
+        state.defaultRingName = '';
+        save(); toast('Reset to built-in chime');
+      };
+      $('setExpJson').onclick = exportJSON;
+      $('setImpJson').onclick = () => { closeModal(); $('jsonInput').click(); };
+      $('setExpCsv').onclick = exportCSV;
+      $('setImpCsv').onclick = () => { closeModal(); $('csvInput').click(); };
+      $('setSaveBtn').onclick = () => {
+        state.timeFormat = $('setTimeFmt').value || 'auto';
+        state.snoozeMins = Number($('setSnooze').value) || 5;
+        state.pin = $('setPin').value.trim();
+        state.defaultPhone = $('setPhone').value.replace(/\D/g, '');
+        save(); closeModal(); render(); toast('Settings saved');
+      };
+    }
+
+    function editTaskModal(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      openModal(`
+        <h3 class="text-base font-extrabold mb-3">Edit Task</h3>
+        <input id="etTitle" class="inp mb-2" value="${esc(t.title)}" placeholder="Task title" />
+        <input id="etNote" class="inp mb-2" value="${esc(t.note || '')}" placeholder="Notes (optional)" />
+        <div class="grid grid-cols-3 gap-2 mb-2">
+          <select id="etFreq" class="inp">
+            ${FREQS.map(f => `<option value="${f}" ${t.freq===f?'selected':''}>${f[0].toUpperCase()+f.slice(1)}</option>`).join('')}
+          </select>
+          <select id="etPrio" class="inp">
+            ${['high','medium','low'].map(p => `<option value="${p}" ${(t.priority||'medium')===p?'selected':''}>${p[0].toUpperCase()+p.slice(1)}</option>`).join('')}
+          </select>
+          <input id="etTime" class="inp" type="time" value="${esc(t.time || '09:00')}" />
+        </div>
+        <select id="etRingMode" class="inp mb-2">
+          <option value="default" ${(t.ringMode||'default')==='default'?'selected':''}>Use Default Ringtone</option>
+          <option value="chime" ${t.ringMode==='chime'?'selected':''}>Built-in Chime</option>
+          <option value="custom" ${t.ringMode==='custom'?'selected':''}>Custom Local Audio</option>
+        </select>
+        <input id="etRingFile" type="file" accept="audio/*" class="text-[11px] w-full mb-2 ${t.ringMode==='custom'?'':'hidden'}" />
+        <label class="flex items-center gap-2 text-xs font-semibold mb-4 cursor-pointer">
+          <input id="etAlarm" type="checkbox" ${t.alarm ? 'checked' : ''} /> Enable Alarm Sound
+        </label>
+        <div class="flex gap-2">
+          <button class="btn-soft flex-1 py-2.5" onclick="closeModal()">Cancel</button>
+          <button class="btn-pri flex-1" id="etSaveBtn">Save</button>
+        </div>
+      `);
+      $('etRingMode').onchange = e => $('etRingFile').classList.toggle('hidden', e.target.value !== 'custom');
+      $('etSaveBtn').onclick = async () => {
+        t.title = $('etTitle').value.trim() || t.title;
+        t.note = $('etNote').value.trim();
+        t.freq = $('etFreq').value;
+        t.priority = $('etPrio').value;
+        t.time = $('etTime').value || '09:00';
+        t.alarm = $('etAlarm').checked;
+        t.ringMode = $('etRingMode').value;
+        const rf = $('etRingFile').files[0];
+        if (t.ringMode === 'custom' && rf) {
+          await saveRingBlob('task_' + t.id, rf);
+          t.ringName = rf.name;
+        }
+        t.lastTriggeredKey = '';
+        save(); closeModal(); render(); toast('Task updated');
+      };
+    }
+
+    function quickAddCommand(raw) {
+      const text = raw.trim();
+      if (!text) return;
+      const lower = text.toLowerCase();
+      const freq = FREQS.find(f => lower.includes(f)) || 'daily';
+      const priority = lower.includes('high') ? 'high' : lower.includes('low') ? 'low' : 'medium';
+      const timeMatch = text.match(/(\d{1,2}):(\d{2})/);
+      const time = timeMatch ? `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}` : '09:00';
+      const title = text.replace(/\b(daily|weekly|monthly|yearly|high|medium|low)\b|\d{1,2}:\d{2}/gi, '').trim() || 'New Task';
+      state.tasks.unshift({
+        id: uid('t'), title, note: '', freq, priority, time,
+        alarm: true, ringMode: 'default', ringName: '', doneKey: '', lastTriggeredKey: ''
+      });
+      save(); render();
+      toast(`Added ${freq} task at ${format12h(time)}`);
+    }
+
+    function startVoice() {
+      if (!navigator.onLine) return toast('Voice input needs internet — please type your task offline');
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast('Voice not supported on this browser');
+      try {
+        const rec = new SR();
+        rec.lang = 'en-IN';
+        toast('Listening...');
+        rec.onresult = e => quickAddCommand(e.results[0][0].transcript);
+        rec.onerror = () => toast('Could not hear you. Try again.');
+        rec.start();
+      } catch (e) {
+        toast('Voice error. Try typing.');
+      }
+    }
+
+    function updateNetworkBadge() {
+      const dot = $('netDot');
+      const txt = $('netText');
+      if (!dot || !txt) return;
+      if (navigator.onLine) {
+        dot.style.background = '#34d399';
+        dot.style.boxShadow = '0 0 0 3px rgba(52, 211, 153, .38)';
+        txt.textContent = 'Online';
+      } else {
+        dot.style.background = '#fbbf24';
+        dot.style.boxShadow = '0 0 0 3px rgba(251, 191, 36, .38)';
+        txt.textContent = 'Offline';
+      }
+    }
+
+    function registerOfflineSupport() {
+      if (!('serviceWorker' in navigator)) return;
+      try {
+        const swCode = `
+          const CACHE = 'taskflow-offline-v1';
+          self.addEventListener('install', e => self.skipWaiting());
+          self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+          self.addEventListener('fetch', e => {
+            if (e.request.method !== 'GET') return;
+            e.respondWith(
+              fetch(e.request).then(res => {
+                const clone = res.clone();
+                caches.open(CACHE).then(c => c.put(e.request, clone)).catch(() => {});
+                return res;
+              }).catch(() => caches.match(e.request))
+            );
+          });
+        `;
+        const blob = new Blob([swCode], { type: 'application/javascript' });
+        const url = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(url).catch(() => {});
+      } catch (e) {}
+    }
+
+    function render() {
+      applyTheme();
+      if (state.pin && !state.unlocked) {
+        $('phone').innerHTML = `
+          <div class="min-h-screen flex items-center justify-center p-6">
+            <div class="card w-full max-w-xs text-center">
+              <div class="text-4xl mb-2">🔒</div>
+              <h2 class="text-xl font-extrabold">Task Flow</h2>
+              <p class="text-xs opacity-70 mt-1 mb-4">Enter your PIN to unlock</p>
+              <input id="unlockPin" type="password" class="inp text-center tracking-widest font-bold mb-3" placeholder="••••" />
+              <button class="btn-pri w-full" id="unlockBtn">Unlock</button>
+            </div>
+          </div>`;
+        $('unlockBtn').onclick = () => {
+          if ($('unlockPin').value === state.pin) { state.unlocked = true; render(); }
+          else toast('Wrong PIN');
+        };
+        return;
+      }
+
+      const pendingTasks = state.tasks.filter(t => !isTaskDone(t));
+      const doneTasks = state.tasks.filter(t => isTaskDone(t));
+      const pct = state.tasks.length ? Math.round((doneTasks.length / state.tasks.length) * 100) : 0;
+
+      const filtered = state.tasks.filter(t => {
+        if (state.freqFilter !== 'all' && t.freq !== state.freqFilter) return false;
+        if (state.statusFilter === 'pending' && isTaskDone(t)) return false;
+        if (state.statusFilter === 'done' && !isTaskDone(t)) return false;
+        if (state.search.trim()) {
+          const q = state.search.toLowerCase();
+          if (!t.title.toLowerCase().includes(q) && !(t.note || '').toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      $('phone').innerHTML = `
+        <div class="app-border-bar">
+          <span>Task Flow · Reminder &amp; Alarm</span>
+          <span class="flex items-center gap-1.5"><span class="status-dot" id="netDot"></span><span id="netText">Online</span></span>
+        </div>
+        <div class="px-4 pt-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h1 class="text-xl font-extrabold leading-tight">Task Flow</h1>
+              <div id="liveClock" class="text-[11px] font-semibold opacity-75">${nowClock()}</div>
+            </div>
+            <span class="text-xs font-extrabold px-3 py-1 rounded-full" style="background:var(--accent-soft);color:var(--accent)">${pendingTasks.length} Pending</span>
+          </div>
+
+          <div class="hero mb-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-white/90">Completion · 🔥 ${state.streak || 0}d Streak</span>
+              <div class="flex gap-1.5 items-center">
+                <button class="icon-btn" id="btnStats" title="Analytics & Streak">📊</button>
+                <button class="icon-btn" id="btnSettings" title="Settings & Themes">⚙️</button>
+                <button class="icon-btn ${state.speakOn ? 'on' : ''}" id="btnSpeak" title="Voice Alerts">🔊</button>
+              </div>
+            </div>
+            <div class="text-3xl font-extrabold">${pct}% <span class="text-sm font-semibold text-white/80">(${doneTasks.length}/${state.tasks.length} Done)</span></div>
+            <div class="w-full h-2.5 bg-white/25 rounded-full overflow-hidden mt-2.5">
+              <div class="h-full bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300 transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+            <div class="mt-3 flex gap-2">
+              <input id="quickCmd" class="flex-1 bg-white/20 text-white placeholder-white/80 rounded-xl px-3 py-2 text-xs outline-none border border-white/25" placeholder='e.g. "daily high medicine 08:30"' />
+              <button class="bg-white text-purple-800 font-extrabold text-xs px-3.5 rounded-xl" id="quickCmdBtn">Add</button>
+            </div>
+          </div>
+
+          <div class="card mb-4">
+            <button type="button" class="w-full flex items-center justify-between gap-2 text-left cursor-pointer" id="toggleAddCard">
+              <h2 class="text-sm font-extrabold">+ Add New Task &amp; Alarm</h2>
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-transform ${state.addOpen ? 'rotate-180' : ''}" style="background:var(--accent-soft);color:var(--accent)">▾</span>
+            </button>
+            ${state.addOpen ? `
+            <div class="mt-3 pt-3 border-t space-y-2" style="border-color:var(--card-border)">
+              <input id="tTitle" class="inp" placeholder="Task name (e.g. Pay Rent / Study)" />
+              <input id="tNote" class="inp" placeholder="Short description (optional)" />
+              <div class="grid grid-cols-3 gap-2">
+                <select id="tFreq" class="inp">
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+                <select id="tPrio" class="inp">
+                  <option value="high">High</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="low">Low</option>
+                </select>
+                <input id="tTime" class="inp" type="time" value="09:00" />
+              </div>
+              <select id="tRingMode" class="inp">
+                <option value="default">Use Default Ringtone</option>
+                <option value="chime">Built-in Chime</option>
+                <option value="custom">Custom Local Audio</option>
+              </select>
+              <input id="tRingFile" type="file" accept="audio/*" class="text-[11px] w-full hidden" />
+              <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer pt-1">
+                <input id="tAlarm" type="checkbox" checked /> Ring Alarm at set timing
+              </label>
+              <button class="btn-pri w-full mt-1" id="addTaskBtn">+ Save Task &amp; Alarm</button>
+            </div>` : ''}
+          </div>
+
+          <div class="card mb-4">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <h2 class="text-sm font-extrabold">Your Tasks</h2>
+              <select class="btn-soft py-1 px-2.5 text-[11px]" id="statusSel">
+                <option value="all" ${state.statusFilter==='all'?'selected':''}>All Status</option>
+                <option value="pending" ${state.statusFilter==='pending'?'selected':''}>Pending</option>
+                <option value="done" ${state.statusFilter==='done'?'selected':''}>Done</option>
+              </select>
+            </div>
+            <input id="searchInp" class="inp py-2 text-xs mb-2.5" placeholder="🔍 Search tasks..." value="${esc(state.search)}" />
+            <div class="flex gap-1.5 flex-wrap mb-3">
+              ${['all', ...FREQS].map(f => `<button class="filter-pill ${state.freqFilter===f?'active':''}" data-freq="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('')}
+            </div>
+            <div class="space-y-2.5">
+              ${filtered.length ? filtered.map(t => {
+                const done = isTaskDone(t);
+                const prio = t.priority || 'medium';
+                return `
+                  <div class="task-row freq-${esc(t.freq || 'daily')}">
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-extrabold truncate ${done ? 'line-through opacity-50' : ''}">${esc(t.title)}</div>
+                      <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                        <span class="${done ? 'badge-done' : 'badge-pending'}">${done ? '✓ Done' : 'Pending'}</span>
+                        <span class="badge-prio-${prio} uppercase">${prio}</span>
+                        <span class="badge-alarm uppercase">${esc(t.freq)} · ${t.alarm ? '⏰' : '🔕'} ${format12h(t.time)}</span>
+                        ${!done && t.alarm ? `<span class="text-[10px] font-bold opacity-70">${countdownText(t.time)}</span>` : ''}
+                      </div>
+                      ${t.note ? `<div class="text-[11px] opacity-75 mt-1 truncate">${esc(t.note)}</div>` : ''}
+                    </div>
+                    <div class="flex flex-col items-end gap-1.5 shrink-0">
+                      <button class="btn-soft py-1 px-2.5 text-[11px]" data-togdone="${t.id}">${done ? 'Undo' : 'Done'}</button>
+                      <div class="flex items-center gap-1">
+                        <button class="ico-act text-emerald-600" data-wa="${t.id}" title="WhatsApp">${SVG_WA}</button>
+                        <button class="ico-act text-sky-600" data-sms="${t.id}" title="SMS / Message">${SVG_SMS}</button>
+                        <button class="ico-act text-violet-600" data-edit="${t.id}" title="Edit">${SVG_EDIT}</button>
+                        <button class="ico-act text-rose-500" data-del="${t.id}" title="Delete">${SVG_DEL}</button>
+                      </div>
+                    </div>
+                  </div>`;
+              }).join('') : '<div class="text-xs opacity-60 text-center py-5">No tasks match this filter.</div>'}
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbar">
+          <button class="tab-btn active" onclick="render()"><span class="text-lg">✅</span>Tasks</button>
+          <button class="mic-fab" id="micBtn" title="Voice Add Task">🎤</button>
+          <button class="tab-btn" id="tabAlerts"><span class="text-lg">🔔</span>Alarms</button>
+        </div>
+      `;
+
+      updateNetworkBadge();
+
+      $('btnStats').onclick = openAnalyticsModal;
+      $('btnSettings').onclick = promptSettings;
+      $('btnSpeak').onclick = () => { state.speakOn = !state.speakOn; save(); render(); toast(state.speakOn ? 'Voice alerts ON' : 'Voice alerts OFF'); };
+      $('quickCmdBtn').onclick = () => { quickAddCommand($('quickCmd').value); $('quickCmd').value = ''; };
+      $('quickCmd').onkeydown = e => { if (e.key === 'Enter') { quickAddCommand($('quickCmd').value); $('quickCmd').value = ''; } };
+      $('toggleAddCard').onclick = () => { state.addOpen = !state.addOpen; save(); render(); };
+      $('statusSel').onchange = e => { state.statusFilter = e.target.value; save(); render(); };
+      $('searchInp').oninput = e => {
+        state.search = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const inp = $('searchInp');
+        if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+      };
+      $('micBtn').onclick = startVoice;
+      $('tabAlerts').onclick = () => {
+        const alarms = state.tasks.filter(t => t.alarm);
+        openModal(`
+          <h3 class="text-base font-extrabold mb-2">⏰ Active Alarms (${alarms.length})</h3>
+          <div class="space-y-1.5 max-h-56 overflow-y-auto mb-3">
+            ${alarms.length ? alarms.map(t => `
+              <div class="flex items-center justify-between rounded-xl px-3 py-2 text-xs" style="background:var(--accent-soft)">
+                <div><div class="font-bold">${esc(t.title)}</div><div class="text-[10px] uppercase opacity-75">${t.freq} · ${format12h(t.time)}</div></div>
+                <button class="btn-soft py-1 px-2 text-[10px]" onclick="closeModal(); triggerAlarm(state.tasks.find(x=>x.id==='${t.id}'))">Ring</button>
+              </div>`).join('') : '<div class="text-xs opacity-60 text-center py-3">No active alarms.</div>'}
+          </div>
+          <button class="btn-pri w-full" onclick="closeModal()">Close</button>
+        `);
+      };
+
+      if ($('tRingMode')) $('tRingMode').onchange = e => $('tRingFile').classList.toggle('hidden', e.target.value !== 'custom');
+      if ($('addTaskBtn')) $('addTaskBtn').onclick = async () => {
+        const title = $('tTitle').value.trim();
+        if (!title) return toast('Enter a task name');
+        const id = uid('t');
+        const ringMode = $('tRingMode').value;
+        let ringName = '';
+        const rf = $('tRingFile').files[0];
+        if (ringMode === 'custom' && rf) {
+          await saveRingBlob('task_' + id, rf);
+          ringName = rf.name;
+        }
+        state.tasks.unshift({
+          id, title, note: $('tNote').value.trim(),
+          freq: $('tFreq').value, priority: $('tPrio').value,
+          time: $('tTime').value || '09:00', alarm: $('tAlarm').checked,
+          ringMode, ringName, doneKey: '', lastTriggeredKey: ''
+        });
+        state.addOpen = false;
+        save(); render(); toast('Task & alarm saved!');
+      };
+
+      $('phone').querySelectorAll('[data-freq]').forEach(el => el.onclick = () => { state.freqFilter = el.dataset.freq; save(); render(); });
+      $('phone').querySelectorAll('[data-togdone]').forEach(el => el.onclick = () => {
+        const t = state.tasks.find(x => x.id === el.dataset.togdone);
+        if (!t) return;
+        t.doneKey = isTaskDone(t) ? '' : periodKey(t.freq);
+        if (isTaskDone(t)) checkStreakAndCelebrate();
+        save(); render();
+      });
+      $('phone').querySelectorAll('[data-wa]').forEach(el => el.onclick = () => { const t = state.tasks.find(x => x.id === el.dataset.wa); if (t) sendNotification(t, 'wa'); });
+      $('phone').querySelectorAll('[data-sms]').forEach(el => el.onclick = () => { const t = state.tasks.find(x => x.id === el.dataset.sms); if (t) sendNotification(t, 'sms'); });
+      $('phone').querySelectorAll('[data-edit]').forEach(el => el.onclick = () => editTaskModal(el.dataset.edit));
+      $('phone').querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
+        const idx = state.tasks.findIndex(x => x.id === el.dataset.del);
+        if (idx < 0) return;
+        const removed = state.tasks[idx];
+        state.tasks.splice(idx, 1);
+        save(); render();
+        toast('Task deleted', () => { state.tasks.splice(idx, 0, removed); save(); render(); toast('Task restored!'); });
+      });
+    }
+
+    window.addEventListener('online', () => { updateNetworkBadge(); toast('Back online!'); });
+    window.addEventListener('offline', () => { updateNetworkBadge(); toast('Offline mode active — tasks & alarms still work!'); });
+
+    setInterval(() => {
+      const el = $('liveClock');
+      if (el) el.textContent = nowClock();
+      checkAlarms();
+    }, 1000);
+
+    window.onload = () => {
+      render();
+      updateNetworkBadge();
+      registerOfflineSupport();
+      checkAlarms();
+    };
+  </script>
+</body>
+</html>
